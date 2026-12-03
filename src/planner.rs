@@ -115,7 +115,9 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
         plan.moves.push(Move {
             channel: id,
             from: channel.parent,
-            to: record.origin_category_id,
+            to: record
+                .origin_category_id
+                .filter(|c| server.categories.contains(c)),
             reason: "Restored: new activity".into(),
             kind: MoveKind::Restore,
         });
