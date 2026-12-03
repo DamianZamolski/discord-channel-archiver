@@ -104,3 +104,16 @@ fn excluded_channel_is_never_archived() {
 
     assert_eq!(plan, Plan::default());
 }
+
+#[test]
+fn channel_in_an_archive_category_is_never_archived_again() {
+    // Put into the archive by hand: no archive record.
+    let server = Server {
+        categories: vec![ARCHIVE],
+        channels: vec![watched(1, Some(ARCHIVE), LONG_AGO)],
+    };
+
+    let plan = plan(&server, &Records::new(), &config(), NOW);
+
+    assert_eq!(plan, Plan::default());
+}
