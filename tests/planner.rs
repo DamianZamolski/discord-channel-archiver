@@ -285,3 +285,25 @@ fn archived_channel_without_an_origin_category_left_is_restored_to_the_top_level
 
     assert_eq!(moved_to(&plan), [(1, None), (2, None)]);
 }
+
+#[test]
+fn restore_is_deferred_while_its_origin_category_is_full() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: filling(GENERAL, 49)
+            .chain([
+                watched(1, Some(ARCHIVE), NEW_ACTIVITY),
+                watched(2, Some(ARCHIVE), NEW_ACTIVITY),
+            ])
+            .collect(),
+    };
+    let records = Records::from([
+        (1, archived_from(Some(GENERAL))),
+        (2, archived_from(Some(GENERAL))),
+    ]);
+
+    let plan = plan(&server, &records, &config(), NOW);
+
+    assert_eq!(moved_to(&plan), [(1, Some(GENERAL))]);
+    assert_eq!(plan.deferred_restores, [2]);
+}
