@@ -117,3 +117,23 @@ fn channel_in_an_archive_category_is_never_archived_again() {
 
     assert_eq!(plan, Plan::default());
 }
+
+#[test]
+fn channel_with_incomplete_activity_data_is_not_archived() {
+    // A thread listing failed: a newer message may exist.
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: vec![Channel {
+            id: 1,
+            parent: Some(GENERAL),
+            kind: Kind::Watched {
+                last_activity: LONG_AGO,
+                complete: false,
+            },
+        }],
+    };
+
+    let plan = plan(&server, &Records::new(), &config(), NOW);
+
+    assert_eq!(plan, Plan::default());
+}
