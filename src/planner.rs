@@ -131,6 +131,9 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
             }
             *count += 1;
         }
+        if let Some(count) = channel.parent.and_then(|p| children.get_mut(&p)) {
+            *count -= 1;
+        }
         plan.moves.push(Move {
             channel: id,
             from: channel.parent,
