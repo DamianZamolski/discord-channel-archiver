@@ -115,6 +115,7 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
             .iter()
             .find(|c| children.get(c).copied().unwrap_or(0) < CATEGORY_LIMIT)
         else {
+            plan.archive_full.push(channel.id);
             continue;
         };
         *children.entry(to).or_default() += 1;
