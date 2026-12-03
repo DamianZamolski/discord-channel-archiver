@@ -94,13 +94,13 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
     let mut plan = Plan::default();
     let cutoff = now - config.inactivity_period;
     for channel in &server.channels {
-        let Kind::Watched { last_activity, .. } = channel.kind else {
+        let Kind::Watched { last_activity, complete } = channel.kind else {
             continue;
         };
         let excluded = config.excluded_channel_ids.contains(&channel.id)
             || channel.parent.is_some_and(|p| config.excluded_category_ids.contains(&p));
         let archived = channel.parent.is_some_and(|p| config.archive_category_ids.contains(&p));
-        if excluded || archived || last_activity >= cutoff {
+        if excluded || archived || !complete || last_activity >= cutoff {
             continue;
         }
         plan.moves.push(Move {
