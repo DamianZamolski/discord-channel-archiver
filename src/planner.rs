@@ -99,7 +99,8 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
         };
         let excluded = config.excluded_channel_ids.contains(&channel.id)
             || channel.parent.is_some_and(|p| config.excluded_category_ids.contains(&p));
-        if excluded || last_activity >= cutoff {
+        let archived = channel.parent.is_some_and(|p| config.archive_category_ids.contains(&p));
+        if excluded || archived || last_activity >= cutoff {
             continue;
         }
         plan.moves.push(Move {
