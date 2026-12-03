@@ -1,0 +1,95 @@
+//! The pure move planner: from the server's channels, the archive records, the
+//! configuration and the current time, decide which channels to archive or
+//! restore and which records to drop. It talks to nothing; the caller fetches
+//! the input and carries out the plan.
+
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use time::OffsetDateTime;
+
+pub type ChannelId = u64;
+
+/// Archive records keyed by the archived channel's id.
+pub type Records = BTreeMap<ChannelId, ArchiveRecord>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ArchiveRecord {
+    /// `None` when the channel sat outside any category.
+    pub origin_category_id: Option<ChannelId>,
+    pub archived_at: OffsetDateTime,
+}
+
+pub struct Config {
+    pub inactivity_period: Duration,
+    /// Filled in this order.
+    pub archive_category_ids: Vec<ChannelId>,
+    pub excluded_channel_ids: Vec<ChannelId>,
+    pub excluded_category_ids: Vec<ChannelId>,
+}
+
+pub struct Server {
+    /// Every category on the server.
+    pub categories: Vec<ChannelId>,
+    /// Every channel that is not a category, watched or not: they all count
+    /// towards a category's limit.
+    pub channels: Vec<Channel>,
+}
+
+pub struct Channel {
+    pub id: ChannelId,
+    pub parent: Option<ChannelId>,
+    pub kind: Kind,
+}
+
+pub enum Kind {
+    /// A text or announcement channel.
+    Watched {
+        /// The newest message in the channel or its threads that could be
+        /// read, or the channel's creation time when there is none.
+        last_activity: OffsetDateTime,
+        /// `false` when a listing of the channel or of its threads failed, so
+        /// `last_activity` may be too old.
+        complete: bool,
+    },
+    /// Forum, voice, stage and any other channel.
+    Unwatched,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Plan {
+    /// Records to drop before any move: their channel was deleted or moved out
+    /// of the archive by hand.
+    pub dropped_records: Vec<ChannelId>,
+    /// Restorings first, then archivings; carried out in this order.
+    pub moves: Vec<Move>,
+    /// Channels with new activity whose origin category is full: they stay
+    /// archived and are retried next run.
+    pub deferred_restores: Vec<ChannelId>,
+    /// Inactive channels left in place because every archive category is full.
+    pub archive_full: Vec<ChannelId>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Move {
+    pub channel: ChannelId,
+    /// `None` is the top level, outside any category.
+    pub from: Option<ChannelId>,
+    pub to: Option<ChannelId>,
+    /// The audit log reason.
+    pub reason: String,
+    pub kind: MoveKind,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum MoveKind {
+    /// Write `record` before the move.
+    Archive { record: ArchiveRecord },
+    /// Remove the channel's record after the move.
+    Restore,
+}
+
+pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDateTime) -> Plan {
+    let _ = (server, records, config, now);
+    Plan::default()
+}

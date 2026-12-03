@@ -1,0 +1,52 @@
+use std::time::Duration;
+
+use discord_channel_archiver::planner::*;
+use time::OffsetDateTime;
+use time::macros::datetime;
+
+const NOW: OffsetDateTime = datetime!(2026-12-03 10:00 UTC);
+const GENERAL: ChannelId = 100;
+const ARCHIVE: ChannelId = 900;
+
+fn config() -> Config {
+    Config {
+        inactivity_period: Duration::from_secs(365 * 24 * 60 * 60),
+        archive_category_ids: vec![ARCHIVE],
+        excluded_channel_ids: vec![],
+        excluded_category_ids: vec![],
+    }
+}
+
+fn watched(id: ChannelId, parent: Option<ChannelId>, last_activity: OffsetDateTime) -> Channel {
+    Channel {
+        id,
+        parent,
+        kind: Kind::Watched { last_activity, complete: true },
+    }
+}
+
+#[test]
+fn inactive_channel_is_archived_into_the_first_archive_category() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: vec![watched(1, Some(GENERAL), datetime!(2025-11-02 18:30 UTC))],
+    };
+
+    let plan = plan(&server, &Records::new(), &config(), NOW);
+
+    assert_eq!(
+        plan.moves,
+        vec![Move {
+            channel: 1,
+            from: Some(GENERAL),
+            to: Some(ARCHIVE),
+            reason: "Archived: no activity since 2025-11-02".into(),
+            kind: MoveKind::Archive {
+                record: ArchiveRecord {
+                    origin_category_id: Some(GENERAL),
+                    archived_at: NOW,
+                },
+            },
+        }]
+    );
+}
