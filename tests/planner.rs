@@ -346,3 +346,25 @@ fn excluded_archived_channel_is_never_restored() {
 
     assert_eq!(plan, Plan::default());
 }
+
+#[test]
+fn restoring_frees_room_in_the_archive_category_within_the_same_run() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: filling(ARCHIVE, 49)
+            .chain([
+                watched(1, Some(ARCHIVE), NEW_ACTIVITY),
+                watched(2, Some(GENERAL), LONG_AGO),
+            ])
+            .collect(),
+    };
+    let records = Records::from([(1, archived_from(Some(GENERAL)))]);
+    let config = Config {
+        archive_category_ids: vec![ARCHIVE],
+        ..config()
+    };
+
+    let plan = plan(&server, &records, &config, NOW);
+
+    assert_eq!(moved_to(&plan), [(1, Some(GENERAL)), (2, Some(ARCHIVE))]);
+}
