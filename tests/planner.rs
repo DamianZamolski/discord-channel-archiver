@@ -94,11 +94,7 @@ fn channel_active_within_the_inactivity_period_stays() {
 fn unwatched_channel_is_never_archived() {
     let server = Server {
         categories: vec![GENERAL, ARCHIVE],
-        channels: vec![Channel {
-            id: 1,
-            parent: Some(GENERAL),
-            kind: Kind::Unwatched,
-        }],
+        channels: vec![unwatched(1, Some(GENERAL))],
     };
 
     let plan = plan(&server, &Records::new(), &config(), NOW);
