@@ -93,12 +93,25 @@ pub enum MoveKind {
 }
 
 pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDateTime) -> Plan {
-    let _ = records;
     let mut plan = Plan::default();
     let mut children: HashMap<ChannelId, usize> = HashMap::new();
     for parent in server.channels.iter().filter_map(|c| c.parent) {
         *children.entry(parent).or_default() += 1;
     }
+
+    for (&id, record) in records {
+        let Some(channel) = server.channels.iter().find(|c| c.id == id) else {
+            continue;
+        };
+        plan.moves.push(Move {
+            channel: id,
+            from: channel.parent,
+            to: record.origin_category_id,
+            reason: "Restored: new activity".into(),
+            kind: MoveKind::Restore,
+        });
+    }
+
     let cutoff = now - config.inactivity_period;
     for channel in &server.channels {
         let Kind::Watched { last_activity, complete } = channel.kind else {
