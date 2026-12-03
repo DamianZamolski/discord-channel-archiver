@@ -225,6 +225,29 @@ fn archived_channel_without_new_activity_stays() {
 }
 
 #[test]
+fn record_is_dropped_when_its_channel_was_deleted_or_moved_out_of_the_archive() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        // Channel 1 was deleted; channel 2 was moved back by hand.
+        channels: vec![watched(2, Some(GENERAL), datetime!(2026-11-01 12:00 UTC))],
+    };
+    let records = Records::from([
+        (1, archived_from(Some(GENERAL))),
+        (2, archived_from(Some(GENERAL))),
+    ]);
+
+    let plan = plan(&server, &records, &config(), NOW);
+
+    assert_eq!(
+        plan,
+        Plan {
+            dropped_records: vec![1, 2],
+            ..Plan::default()
+        }
+    );
+}
+
+#[test]
 fn channel_with_incomplete_activity_data_is_not_archived() {
     // A thread listing failed: a newer message may exist.
     let server = Server {
