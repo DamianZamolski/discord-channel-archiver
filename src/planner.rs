@@ -98,14 +98,22 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
     for parent in server.channels.iter().filter_map(|c| c.parent) {
         *children.entry(parent).or_default() += 1;
     }
+    let in_archive =
+        |c: &Channel| c.parent.is_some_and(|p| config.archive_category_ids.contains(&p));
+    let excluded = |c: &Channel| {
+        config.excluded_channel_ids.contains(&c.id)
+            || c.parent.is_some_and(|p| config.excluded_category_ids.contains(&p))
+    };
 
     for (&id, record) in records {
-        let Some(channel) = server.channels.iter().find(|c| c.id == id).filter(|c| {
-            c.parent.is_some_and(|p| config.archive_category_ids.contains(&p))
-        }) else {
+        let Some(channel) = server.channels.iter().find(|c| c.id == id).filter(|c| in_archive(c))
+        else {
             plan.dropped_records.push(id);
             continue;
         };
+        if excluded(channel) {
+            continue;
+        }
         let Kind::Watched { last_activity, .. } = channel.kind else {
             continue;
         };
@@ -137,10 +145,7 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
         let Kind::Watched { last_activity, complete } = channel.kind else {
             continue;
         };
-        let excluded = config.excluded_channel_ids.contains(&channel.id)
-            || channel.parent.is_some_and(|p| config.excluded_category_ids.contains(&p));
-        let archived = channel.parent.is_some_and(|p| config.archive_category_ids.contains(&p));
-        if excluded || archived || !complete || last_activity >= cutoff {
+        if excluded(channel) || in_archive(channel) || !complete || last_activity >= cutoff {
             continue;
         }
         let Some(&to) = config
