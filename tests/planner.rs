@@ -328,3 +328,21 @@ fn archived_channel_with_new_activity_is_restored_even_with_incomplete_activity_
 
     assert_eq!(moved_to(&plan), [(1, Some(GENERAL))]);
 }
+
+#[test]
+fn excluded_archived_channel_is_never_restored() {
+    // Excluded after it was archived.
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: vec![watched(1, Some(ARCHIVE), NEW_ACTIVITY)],
+    };
+    let records = Records::from([(1, archived_from(Some(GENERAL)))]);
+    let config = Config {
+        excluded_channel_ids: vec![1],
+        ..config()
+    };
+
+    let plan = plan(&server, &records, &config, NOW);
+
+    assert_eq!(plan, Plan::default());
+}
