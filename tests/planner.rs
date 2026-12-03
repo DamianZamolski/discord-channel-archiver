@@ -154,6 +154,27 @@ fn archive_categories_fill_in_configured_order_up_to_50_channels() {
 }
 
 #[test]
+fn inactive_channel_stays_when_every_archive_category_is_full() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE, ARCHIVE_2],
+        channels: filling(ARCHIVE, 50)
+            .chain(filling(ARCHIVE_2, 50))
+            .chain([watched(1, Some(GENERAL), LONG_AGO)])
+            .collect(),
+    };
+
+    let plan = plan(&server, &Records::new(), &config(), NOW);
+
+    assert_eq!(
+        plan,
+        Plan {
+            archive_full: vec![1],
+            ..Plan::default()
+        }
+    );
+}
+
+#[test]
 fn channel_with_incomplete_activity_data_is_not_archived() {
     // A thread listing failed: a newer message may exist.
     let server = Server {
