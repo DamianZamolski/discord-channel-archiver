@@ -19,12 +19,12 @@ fn the_example_config_parses_with_defaults() {
 fn run_timeout_above_14_minutes_is_rejected() {
     let text = format!("{EXAMPLE}\nrun_timeout = \"15m\"\n");
 
-    assert!(Config::parse(&text).unwrap_err().contains("run_timeout"));
+    assert!(Config::parse(&text).err().unwrap().contains("run_timeout"));
 }
 
 #[test]
 fn unknown_keys_are_rejected() {
     let text = format!("{EXAMPLE}\nreport_channel_id = 1\n");
 
-    assert!(Config::parse(&text).unwrap_err().contains("report_channel_id"));
+    assert!(Config::parse(&text).err().unwrap().contains("report_channel_id"));
 }
