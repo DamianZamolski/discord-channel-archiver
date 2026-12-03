@@ -92,10 +92,14 @@ pub enum MoveKind {
 pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDateTime) -> Plan {
     let _ = records;
     let mut plan = Plan::default();
+    let cutoff = now - config.inactivity_period;
     for channel in &server.channels {
         let Kind::Watched { last_activity, .. } = channel.kind else {
             continue;
         };
+        if last_activity >= cutoff {
+            continue;
+        }
         plan.moves.push(Move {
             channel: channel.id,
             from: channel.parent,
