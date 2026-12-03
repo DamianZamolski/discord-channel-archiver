@@ -13,9 +13,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test
-      # Temporary: hands the resolved lockfile back for committing.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cargo-lock
-          path: Cargo.lock
+      - run: cargo test --locked
