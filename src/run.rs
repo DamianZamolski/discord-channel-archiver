@@ -106,13 +106,13 @@ pub async fn run(
     let now = OffsetDateTime::now_utc().replace_nanosecond(0).expect("0 is a valid nanosecond");
     discord.check_administrator().await?;
     let snapshot = discord.fetch(&records, &config.planner, now).await?;
+    for line in &snapshot.incomplete {
+        out.error(line.clone());
+    }
     for id in &config.planner.archive_category_ids {
         if !snapshot.server.categories.contains(id) {
             return Err(Abort::new(format!("archive category {id} is not a category on the server")));
         }
-    }
-    for line in &snapshot.incomplete {
-        out.error(line.clone());
     }
     let plan = planner::plan(&snapshot.server, &records, &config.planner, now);
     let mut executor = Executor { discord, config, store_path, snapshot, out, dry_run, full: HashSet::new() };
