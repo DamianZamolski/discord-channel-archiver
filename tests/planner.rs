@@ -307,3 +307,24 @@ fn restore_is_deferred_while_its_origin_category_is_full() {
     assert_eq!(moved_to(&plan), [(1, Some(GENERAL))]);
     assert_eq!(plan.deferred_restores, [2]);
 }
+
+#[test]
+fn archived_channel_with_new_activity_is_restored_even_with_incomplete_activity_data() {
+    // A thread listing failed, but the newest message found is newer than the archive time.
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: vec![Channel {
+            id: 1,
+            parent: Some(ARCHIVE),
+            kind: Kind::Watched {
+                last_activity: NEW_ACTIVITY,
+                complete: false,
+            },
+        }],
+    };
+    let records = Records::from([(1, archived_from(Some(GENERAL)))]);
+
+    let plan = plan(&server, &records, &config(), NOW);
+
+    assert_eq!(moved_to(&plan), [(1, Some(GENERAL))]);
+}
