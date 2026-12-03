@@ -205,6 +205,26 @@ fn archived_channel_with_new_activity_is_restored_to_its_origin_category() {
 }
 
 #[test]
+fn archived_channel_without_new_activity_stays() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: vec![
+            watched(1, Some(ARCHIVE), LONG_AGO),
+            // Exactly at the archive time: not newer than it.
+            watched(2, Some(ARCHIVE), ARCHIVED_AT),
+        ],
+    };
+    let records = Records::from([
+        (1, archived_from(Some(GENERAL))),
+        (2, archived_from(Some(GENERAL))),
+    ]);
+
+    let plan = plan(&server, &records, &config(), NOW);
+
+    assert_eq!(plan, Plan::default());
+}
+
+#[test]
 fn channel_with_incomplete_activity_data_is_not_archived() {
     // A thread listing failed: a newer message may exist.
     let server = Server {
