@@ -6,6 +6,7 @@ use time::macros::datetime;
 
 const NOW: OffsetDateTime = datetime!(2026-12-03 10:00 UTC);
 const LONG_AGO: OffsetDateTime = datetime!(2025-01-01 00:00 UTC);
+const ARCHIVED_AT: OffsetDateTime = datetime!(2026-06-01 10:00 UTC);
 const GENERAL: ChannelId = 100;
 const PRIVATE: ChannelId = 200;
 const ARCHIVE: ChannelId = 900;
@@ -171,6 +172,35 @@ fn inactive_channel_stays_when_every_archive_category_is_full() {
             archive_full: vec![1],
             ..Plan::default()
         }
+    );
+}
+
+fn archived_from(origin_category_id: Option<ChannelId>) -> ArchiveRecord {
+    ArchiveRecord {
+        origin_category_id,
+        archived_at: ARCHIVED_AT,
+    }
+}
+
+#[test]
+fn archived_channel_with_new_activity_is_restored_to_its_origin_category() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: vec![watched(1, Some(ARCHIVE), datetime!(2026-12-01 12:00 UTC))],
+    };
+    let records = Records::from([(1, archived_from(Some(GENERAL)))]);
+
+    let plan = plan(&server, &records, &config(), NOW);
+
+    assert_eq!(
+        plan.moves,
+        vec![Move {
+            channel: 1,
+            from: Some(ARCHIVE),
+            to: Some(GENERAL),
+            reason: "Restored: new activity".into(),
+            kind: MoveKind::Restore,
+        }]
     );
 }
 
