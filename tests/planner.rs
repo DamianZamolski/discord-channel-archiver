@@ -7,6 +7,8 @@ use time::macros::datetime;
 const NOW: OffsetDateTime = datetime!(2026-12-03 10:00 UTC);
 const LONG_AGO: OffsetDateTime = datetime!(2025-01-01 00:00 UTC);
 const ARCHIVED_AT: OffsetDateTime = datetime!(2026-06-01 10:00 UTC);
+/// Newer than `ARCHIVED_AT`.
+const NEW_ACTIVITY: OffsetDateTime = datetime!(2026-12-01 12:00 UTC);
 const GENERAL: ChannelId = 100;
 const PRIVATE: ChannelId = 200;
 const ARCHIVE: ChannelId = 900;
@@ -186,7 +188,7 @@ fn archived_from(origin_category_id: Option<ChannelId>) -> ArchiveRecord {
 fn archived_channel_with_new_activity_is_restored_to_its_origin_category() {
     let server = Server {
         categories: vec![GENERAL, ARCHIVE],
-        channels: vec![watched(1, Some(ARCHIVE), datetime!(2026-12-01 12:00 UTC))],
+        channels: vec![watched(1, Some(ARCHIVE), NEW_ACTIVITY)],
     };
     let records = Records::from([(1, archived_from(Some(GENERAL)))]);
 
@@ -265,4 +267,21 @@ fn channel_with_incomplete_activity_data_is_not_archived() {
     let plan = plan(&server, &Records::new(), &config(), NOW);
 
     assert_eq!(plan, Plan::default());
+}
+
+#[test]
+fn archived_channel_without_an_origin_category_left_is_restored_to_the_top_level() {
+    // GENERAL was deleted; channel 2 sat outside any category.
+    let server = Server {
+        categories: vec![ARCHIVE],
+        channels: vec![
+            watched(1, Some(ARCHIVE), NEW_ACTIVITY),
+            watched(2, Some(ARCHIVE), NEW_ACTIVITY),
+        ],
+    };
+    let records = Records::from([(1, archived_from(Some(GENERAL))), (2, archived_from(None))]);
+
+    let plan = plan(&server, &records, &config(), NOW);
+
+    assert_eq!(moved_to(&plan), [(1, None), (2, None)]);
 }
