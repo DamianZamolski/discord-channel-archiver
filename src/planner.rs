@@ -103,6 +103,12 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
         let Some(channel) = server.channels.iter().find(|c| c.id == id) else {
             continue;
         };
+        let Kind::Watched { last_activity, .. } = channel.kind else {
+            continue;
+        };
+        if last_activity <= record.archived_at {
+            continue;
+        }
         plan.moves.push(Move {
             channel: id,
             from: channel.parent,
