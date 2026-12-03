@@ -50,3 +50,19 @@ fn inactive_channel_is_archived_into_the_first_archive_category() {
         }]
     );
 }
+
+#[test]
+fn channel_active_within_the_inactivity_period_stays() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: vec![
+            watched(1, Some(GENERAL), datetime!(2026-11-30 08:00 UTC)),
+            // Exactly one inactivity period ago: not older than it.
+            watched(2, Some(GENERAL), datetime!(2025-12-03 10:00 UTC)),
+        ],
+    };
+
+    let plan = plan(&server, &Records::new(), &config(), NOW);
+
+    assert_eq!(plan, Plan::default());
+}
