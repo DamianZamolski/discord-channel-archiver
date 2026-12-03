@@ -3,10 +3,13 @@
 //! restore and which records to drop. It talks to nothing; the caller fetches
 //! the input and carries out the plan.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 use time::OffsetDateTime;
+
+/// Discord's limit on the channels in one category.
+const CATEGORY_LIMIT: usize = 50;
 
 pub type ChannelId = u64;
 
@@ -92,6 +95,10 @@ pub enum MoveKind {
 pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDateTime) -> Plan {
     let _ = records;
     let mut plan = Plan::default();
+    let mut children: HashMap<ChannelId, usize> = HashMap::new();
+    for parent in server.channels.iter().filter_map(|c| c.parent) {
+        *children.entry(parent).or_default() += 1;
+    }
     let cutoff = now - config.inactivity_period;
     for channel in &server.channels {
         let Kind::Watched { last_activity, complete } = channel.kind else {
@@ -103,10 +110,18 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
         if excluded || archived || !complete || last_activity >= cutoff {
             continue;
         }
+        let Some(&to) = config
+            .archive_category_ids
+            .iter()
+            .find(|c| children.get(c).copied().unwrap_or(0) < CATEGORY_LIMIT)
+        else {
+            continue;
+        };
+        *children.entry(to).or_default() += 1;
         plan.moves.push(Move {
             channel: channel.id,
             from: channel.parent,
-            to: Some(config.archive_category_ids[0]),
+            to: Some(to),
             reason: format!("Archived: no activity since {}", last_activity.date()),
             kind: MoveKind::Archive {
                 record: ArchiveRecord {
