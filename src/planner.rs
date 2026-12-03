@@ -100,7 +100,10 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
     }
 
     for (&id, record) in records {
-        let Some(channel) = server.channels.iter().find(|c| c.id == id) else {
+        let Some(channel) = server.channels.iter().find(|c| c.id == id).filter(|c| {
+            c.parent.is_some_and(|p| config.archive_category_ids.contains(&p))
+        }) else {
+            plan.dropped_records.push(id);
             continue;
         };
         let Kind::Watched { last_activity, .. } = channel.kind else {
