@@ -46,6 +46,10 @@ _Avoid_: Hiding, closing
 The category a channel sat in right before it was archived, or none if it sat outside any category.
 _Avoid_: Source category, previous parent
 
+**Archive record**:
+What the archiver remembers about a channel it archived itself: its origin category and when it was archived. A channel in an archive category without an archive record was put there by hand.
+_Avoid_: State, entry, registry
+
 **Restoring**:
 Moving an archived channel back to its origin category after someone writes in it.
 _Avoid_: Unarchiving, reviving
