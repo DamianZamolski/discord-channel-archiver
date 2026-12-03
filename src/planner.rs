@@ -112,12 +112,21 @@ pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDate
         if last_activity <= record.archived_at {
             continue;
         }
+        let to = record
+            .origin_category_id
+            .filter(|c| server.categories.contains(c));
+        if let Some(to) = to {
+            let count = children.entry(to).or_default();
+            if *count >= CATEGORY_LIMIT {
+                plan.deferred_restores.push(id);
+                continue;
+            }
+            *count += 1;
+        }
         plan.moves.push(Move {
             channel: id,
             from: channel.parent,
-            to: record
-                .origin_category_id
-                .filter(|c| server.categories.contains(c)),
+            to,
             reason: "Restored: new activity".into(),
             kind: MoveKind::Restore,
         });
