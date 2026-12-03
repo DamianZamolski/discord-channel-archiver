@@ -9,11 +9,12 @@ const LONG_AGO: OffsetDateTime = datetime!(2025-01-01 00:00 UTC);
 const GENERAL: ChannelId = 100;
 const PRIVATE: ChannelId = 200;
 const ARCHIVE: ChannelId = 900;
+const ARCHIVE_2: ChannelId = 901;
 
 fn config() -> Config {
     Config {
         inactivity_period: Duration::from_secs(365 * 24 * 60 * 60),
-        archive_category_ids: vec![ARCHIVE],
+        archive_category_ids: vec![ARCHIVE, ARCHIVE_2],
         excluded_channel_ids: vec![],
         excluded_category_ids: vec![],
     }
@@ -25,6 +26,23 @@ fn watched(id: ChannelId, parent: Option<ChannelId>, last_activity: OffsetDateTi
         parent,
         kind: Kind::Watched { last_activity, complete: true },
     }
+}
+
+fn unwatched(id: ChannelId, parent: Option<ChannelId>) -> Channel {
+    Channel {
+        id,
+        parent,
+        kind: Kind::Unwatched,
+    }
+}
+
+/// The `n` channels already filling `category`, of any kind.
+fn filling(category: ChannelId, n: u64) -> impl Iterator<Item = Channel> {
+    (0..n).map(move |i| unwatched(category * 1000 + i, Some(category)))
+}
+
+fn moved_to(plan: &Plan) -> Vec<(ChannelId, Option<ChannelId>)> {
+    plan.moves.iter().map(|m| (m.channel, m.to)).collect()
 }
 
 #[test]
@@ -116,6 +134,23 @@ fn channel_in_an_archive_category_is_never_archived_again() {
     let plan = plan(&server, &Records::new(), &config(), NOW);
 
     assert_eq!(plan, Plan::default());
+}
+
+#[test]
+fn archive_categories_fill_in_configured_order_up_to_50_channels() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE, ARCHIVE_2],
+        channels: filling(ARCHIVE, 49)
+            .chain([
+                watched(1, Some(GENERAL), LONG_AGO),
+                watched(2, Some(GENERAL), LONG_AGO),
+            ])
+            .collect(),
+    };
+
+    let plan = plan(&server, &Records::new(), &config(), NOW);
+
+    assert_eq!(moved_to(&plan), [(1, Some(ARCHIVE)), (2, Some(ARCHIVE_2))]);
 }
 
 #[test]
