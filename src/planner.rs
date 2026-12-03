@@ -90,6 +90,24 @@ pub enum MoveKind {
 }
 
 pub fn plan(server: &Server, records: &Records, config: &Config, now: OffsetDateTime) -> Plan {
-    let _ = (server, records, config, now);
-    Plan::default()
+    let _ = records;
+    let mut plan = Plan::default();
+    for channel in &server.channels {
+        let Kind::Watched { last_activity, .. } = channel.kind else {
+            continue;
+        };
+        plan.moves.push(Move {
+            channel: channel.id,
+            from: channel.parent,
+            to: Some(config.archive_category_ids[0]),
+            reason: format!("Archived: no activity since {}", last_activity.date()),
+            kind: MoveKind::Archive {
+                record: ArchiveRecord {
+                    origin_category_id: channel.parent,
+                    archived_at: now,
+                },
+            },
+        });
+    }
+    plan
 }
