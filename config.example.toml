@@ -1,0 +1,22 @@
+# Copy to ~/.config/discord-channel-archiver/config.toml on the VM.
+# Ids: Discord Developer Mode, then right-click → Copy ID.
+
+# The server to keep tidy.
+server_id = 123456789012345678
+
+# A watched channel with no activity for this long is archived ("365d", "26weeks", ...).
+inactivity_period = "365d"
+
+# Archive categories, filled in this order (Discord allows 50 channels per category).
+archive_category_ids = [234567890123456789, 345678901234567890]
+
+# Never moved: these channels, and every channel in these categories. Optional.
+excluded_channel_ids = []
+excluded_category_ids = []
+
+# The whole run stops after this long. Optional, default "10m", at most "14m".
+# run_timeout = "10m"
+
+# Gets the report as a direct message after a run that moved a channel or failed.
+# Optional: without it there is no report.
+# report_user_id = 456789012345678901
