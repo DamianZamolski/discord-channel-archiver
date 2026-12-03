@@ -5,7 +5,9 @@ use time::OffsetDateTime;
 use time::macros::datetime;
 
 const NOW: OffsetDateTime = datetime!(2026-12-03 10:00 UTC);
+const LONG_AGO: OffsetDateTime = datetime!(2025-01-01 00:00 UTC);
 const GENERAL: ChannelId = 100;
+const PRIVATE: ChannelId = 200;
 const ARCHIVE: ChannelId = 900;
 
 fn config() -> Config {
@@ -63,6 +65,42 @@ fn channel_active_within_the_inactivity_period_stays() {
     };
 
     let plan = plan(&server, &Records::new(), &config(), NOW);
+
+    assert_eq!(plan, Plan::default());
+}
+
+#[test]
+fn unwatched_channel_is_never_archived() {
+    let server = Server {
+        categories: vec![GENERAL, ARCHIVE],
+        channels: vec![Channel {
+            id: 1,
+            parent: Some(GENERAL),
+            kind: Kind::Unwatched,
+        }],
+    };
+
+    let plan = plan(&server, &Records::new(), &config(), NOW);
+
+    assert_eq!(plan, Plan::default());
+}
+
+#[test]
+fn excluded_channel_is_never_archived() {
+    let server = Server {
+        categories: vec![GENERAL, PRIVATE, ARCHIVE],
+        channels: vec![
+            watched(1, Some(GENERAL), LONG_AGO),
+            watched(2, Some(PRIVATE), LONG_AGO),
+        ],
+    };
+    let config = Config {
+        excluded_channel_ids: vec![1],
+        excluded_category_ids: vec![PRIVATE],
+        ..config()
+    };
+
+    let plan = plan(&server, &Records::new(), &config, NOW);
 
     assert_eq!(plan, Plan::default());
 }
