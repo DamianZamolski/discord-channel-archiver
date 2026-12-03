@@ -49,3 +49,21 @@ _Avoid_: Source category, previous parent
 **Restoring**:
 Moving an archived channel back to its origin category after someone writes in it.
 _Avoid_: Unarchiving, reviving
+
+### Runs
+
+**Run**:
+One pass of the archiver over the server: reading its channels, deciding which to archive or restore, and carrying out those moves.
+_Avoid_: Job, sweep, execution
+
+**Move**:
+Relocating a single channel: one archiving or one restoring.
+_Avoid_: Transfer, migration
+
+**Failed move**:
+A move Discord refused; the run carries on without it.
+_Avoid_: Run error
+
+**Aborted run**:
+A run stopped as a whole before carrying out all its moves, for example for lack of access or time.
+_Avoid_: Failed run, crashed run
