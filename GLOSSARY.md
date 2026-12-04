@@ -73,5 +73,5 @@ A run stopped as a whole before carrying out all its moves, for example for lack
 _Avoid_: Failed run, crashed run
 
 **Report**:
-The direct message the archiver sends its user after a run that made a move or needs a human: what it moved, what failed, and why the run stopped.
+The direct message the archiver sends its user after a run that made a move or needs a human: what it moved, what failed, and why the run stopped. It carries a copy of the archive records, so they outlive the machine the archiver runs on.
 _Avoid_: Notification, alert, summary
