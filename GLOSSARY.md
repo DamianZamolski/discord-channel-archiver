@@ -67,3 +67,7 @@ _Avoid_: Run error
 **Aborted run**:
 A run stopped as a whole before carrying out all its moves, for example for lack of access or time.
 _Avoid_: Failed run, crashed run
+
+**Report**:
+The direct message the archiver sends its user after a run that made a move or needs a human: what it moved, what failed, and why the run stopped.
+_Avoid_: Notification, alert, summary
