@@ -29,4 +29,4 @@ Roll back by hand on the VM: `mv ~/bin/discord-channel-archiver.prev ~/bin/disco
 - `0`: nothing needs a human. `1`: a failed move, an aborted run, all archive categories full, a channel with incomplete activity data, or a failed report.
 - The log goes to stdout (journald). Errors start with `<3>`, warnings with `<4>`:
   `journalctl --user -u discord-channel-archiver -p warning` shows only problems.
-- With `report_user_id` set, the bot sends that user a direct message after a run that moved a channel or ended with exit `1`.
+- With `report_user_id` set, the bot sends that user a direct message after a run that moved a channel or ended with exit `1`. It attaches `archived.json` whenever the file exists: a copy of the archive records outside the VM.

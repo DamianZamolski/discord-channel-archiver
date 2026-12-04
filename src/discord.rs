@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use reqwest::header::{HeaderMap, HeaderValue};
+use serenity::builder::{CreateAttachment, CreateMessage};
 use serenity::http::{ErrorResponse, Http, HttpError, LightMethod, Request, Route};
 use serenity::model::channel::{ChannelType, GuildChannel, ThreadsData};
 use serenity::model::id::{ChannelId, GuildId, UserId};
@@ -205,10 +206,14 @@ impl Discord {
         self.http.request(request).await.map(drop)
     }
 
-    /// Sends `text` as a direct message to `user`.
-    pub async fn send_report(&self, user: u64, text: &str) -> serenity::Result<()> {
+    /// Sends `text` as a direct message to `user`, with `records` attached as `archived.json` when given.
+    pub async fn send_report(&self, user: u64, text: &str, records: Option<Vec<u8>>) -> serenity::Result<()> {
         let dm = UserId::new(user).create_dm_channel(&self.http).await?;
-        dm.id.say(&self.http, text).await.map(drop)
+        let mut message = CreateMessage::new().content(text);
+        if let Some(records) = records {
+            message = message.add_file(CreateAttachment::bytes(records, "archived.json"));
+        }
+        dm.id.send_message(&self.http, message).await.map(drop)
     }
 }
 

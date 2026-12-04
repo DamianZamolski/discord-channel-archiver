@@ -63,8 +63,17 @@ async fn main() -> ExitCode {
         && reportable
         && out.wants_report()
     {
+        // A copy of the records outside the VM, read now so it includes this run's moves.
+        let records = match fs::read(&store_path) {
+            Ok(records) => Some(records),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => {
+                out.error(format!("cannot attach {} to the report: {e}", store_path.display()));
+                None
+            }
+        };
         let report = out.report(VERSION);
-        match tokio::time::timeout(REPORT_TIMEOUT, discord.send_report(user, &report)).await {
+        match tokio::time::timeout(REPORT_TIMEOUT, discord.send_report(user, &report, records)).await {
             Ok(Ok(())) => out.info("report sent"),
             Ok(Err(e)) => out.error(format!("sending the report failed: {}", describe(&e))),
             Err(_) => out.error("sending the report timed out after 30s"),
