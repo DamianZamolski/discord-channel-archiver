@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+
+  build:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+          rustup target add x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - run: ARCHIVER_VERSION="${GITHUB_SHA::7}" cargo build --release --locked --target x86_64-unknown-linux-musl
+      - uses: actions/upload-artifact@v7
+        with:
+          name: discord-channel-archiver
+          path: target/x86_64-unknown-linux-musl/release/discord-channel-archiver
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: discord-channel-archiver
+      - name: Set up SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vm\n  HostName %s\n  User archiver\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' "$DEPLOY_HOST" > ~/.ssh/config
+      - name: Upload the binary, check its version, swap it in
+        run: |
+          scp discord-channel-archiver vm:bin/discord-channel-archiver.new
+          ssh vm bash -s -- "${GITHUB_SHA::7}" <<'EOF'
+          set -euo pipefail
+          cd ~/bin
+          chmod 755 discord-channel-archiver.new
+          reported=$(./discord-channel-archiver.new --version)
+          if [ "$reported" != "discord-channel-archiver $1" ]; then
+            echo "::error::the uploaded binary reports '$reported', expected version $1"
+            exit 1
+          fi
+          if [ -e discord-channel-archiver ]; then ln -f discord-channel-archiver discord-channel-archiver.prev; fi
+          mv -f discord-channel-archiver.new discord-channel-archiver
+          mkdir -p ~/.config/systemd/user
+          EOF
+      - name: Install the systemd units, check the timer
+        run: |
+          scp systemd/discord-channel-archiver.service systemd/discord-channel-archiver.timer vm:.config/systemd/user/
+          ssh vm bash -s <<'EOF'
+          set -euo pipefail
+          cd ~/.config/systemd/user
+          systemd-analyze --user verify discord-channel-archiver.service discord-channel-archiver.timer
+          systemctl --user daemon-reload
+          systemctl --user enable --now discord-channel-archiver.timer
+          systemctl --user is-enabled discord-channel-archiver.timer
+          systemctl --user is-active discord-channel-archiver.timer
+          EOF

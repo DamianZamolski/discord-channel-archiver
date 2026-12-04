@@ -1,0 +1,10 @@
+[Unit]
+Description=Archive inactive Discord channels and restore active ones
+
+[Service]
+Type=oneshot
+# One line, DISCORD_TOKEN=<token>, mode 600: the binary reads the token from nowhere else.
+EnvironmentFile=%h/.config/discord-channel-archiver/token.env
+ExecStart=%h/bin/discord-channel-archiver
+# Backstop above the run's own run_timeout (max 14m).
+TimeoutStartSec=15min
