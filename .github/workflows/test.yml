@@ -13,4 +13,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test
+      - run: cargo test --locked

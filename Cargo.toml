@@ -3,7 +3,15 @@ name = "discord-channel-archiver"
 edition = "2024"
 
 [dependencies]
-time = "0.3"
+humantime = "2"
+# Only to name the header map serenity's `Request` takes; the same crate serenity builds.
+reqwest = { version = "0.12", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serenity = { version = "=0.12.5", default-features = false, features = ["model", "rustls_backend"] }
+time = { version = "0.3", features = ["formatting", "parsing", "serde-well-known"] }
+tokio = { version = "1", features = ["macros", "rt", "time"] }
+toml = "0.9"
 
 [dev-dependencies]
 time = { version = "0.3", features = ["macros"] }

@@ -31,6 +31,7 @@ pub struct Config {
     pub excluded_category_ids: Vec<ChannelId>,
 }
 
+#[derive(Default)]
 pub struct Server {
     /// Every category on the server.
     pub categories: Vec<ChannelId>,
